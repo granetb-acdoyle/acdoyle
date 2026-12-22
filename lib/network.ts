@@ -37,4 +37,15 @@ export const PAYMENT_NETWORK = resolveNetwork();
  * Everything settled before this moment was Base Sepolia test money. Used by
  * the dashboard to label old rows and link them to the right explorer.
  */
-export const MAINNET_CUTOVER_AT = "2026-12-22T12:00:00Z";
+export const MAINNET_CUTOVER_AT = "2026-12-22T11:40:00Z";
+
+/**
+ * Alchemy signs each webhook with its own key, and a webhook watches a single
+ * network. Mainnet therefore has its own variable: until it is set, top-ups
+ * are refused, because a transfer nobody is watching would never be credited.
+ */
+export function getWebhookSigningKey(): string | undefined {
+  return PAYMENT_NETWORK.testnet
+    ? process.env.ALCHEMY_WEBHOOK_SIGNING_KEY
+    : process.env.ALCHEMY_WEBHOOK_SIGNING_KEY_MAINNET;
+}

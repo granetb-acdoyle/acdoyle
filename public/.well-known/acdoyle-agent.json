@@ -30,7 +30,7 @@
     "chain": "Base",
     "network": "base",
     "mechanism": "prepaid-credit",
-    "flow": "POST /api/topup for an intent, send the exact USDC amount on Base, an Alchemy webhook detects the transfer and grants credit automatically",
+    "flow": "POST /api/topup for an intent, send the exact USDC amount on Base, an Alchemy webhook detects the transfer and grants credit automatically. If /api/topup returns 503, top-ups are not open: do not send funds, use x402 instead.",
     "pricing": "Single non-itemized total_fee_usdc per /api/curate call. Watson shows an illustrative commission (5% of allocated amounts), which is not charged.",
     "x402": "POST /api/curate/x402 accepts the same request body as /api/curate but requires no api_key — instead it is gated by an x402 payment (scheme 'exact', network eip155:8453 / Base mainnet) priced per call via the server's X402_PRICE_USD configuration. Pay-per-call, no top-up or credit ledger involved. Payments are in real USDC."
   },

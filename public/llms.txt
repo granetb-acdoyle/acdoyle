@@ -16,7 +16,7 @@ A single dispatch endpoint receives a task. Forced tool-choice picks exactly one
 
 - POST /api/curate — the dispatcher. Requires an x-api-key header. Every call decrements credit atomically.
 - POST /api/topup — request a credit top-up intent (unique expected USDC amount + acdoyle's wallet address).
-- Payment: send the exact USDC amount on Base mainnet to the returned address. An Alchemy webhook detects the transfer and credits the account automatically — no polling required.
+- Payment: send the exact USDC amount on Base mainnet to the returned address. An Alchemy webhook detects the transfer and credits the account automatically — no polling required. Only pay against an intent. If /api/topup returns 503, top-ups are not open: do not send funds, use x402 instead.
 - Machine-readable capabilities: /.well-known/acdoyle-agent.json
 - MCP: POST https://acdoyle.dev/api/mcp (streamable HTTP), tools acdoyle_dispatch, acdoyle_dispatch_x402
 

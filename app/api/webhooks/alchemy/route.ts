@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PAYMENT_NETWORK } from "@/lib/network";
+import { getWebhookSigningKey, PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 
 // Half of the smallest unit we generate (thousandths of a dollar), so we
@@ -147,14 +147,14 @@ async function fulfillMatchingIntent(activity: {
 }
 
 export async function POST(request: Request) {
-  const signingKey = process.env.ALCHEMY_WEBHOOK_SIGNING_KEY;
+  const signingKey = getWebhookSigningKey();
   const walletAddress = process.env.WALLET_ADDRESS;
 
   if (!signingKey || !walletAddress) {
     return Response.json(
       {
         error:
-          "ALCHEMY_WEBHOOK_SIGNING_KEY and WALLET_ADDRESS must be configured on the server.",
+          "The webhook signing key for this network and WALLET_ADDRESS must be configured on the server.",
       },
       { status: 500 }
     );

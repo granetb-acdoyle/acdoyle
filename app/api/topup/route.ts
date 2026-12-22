@@ -1,5 +1,5 @@
 import { createHash, randomInt } from "node:crypto";
-import { PAYMENT_NETWORK } from "@/lib/network";
+import { getWebhookSigningKey, PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 
 const CREDITS_PER_USD = 100;
@@ -17,6 +17,16 @@ function generateExpectedAmount(usdAmount: number): number {
 }
 
 export async function POST(request: Request) {
+  if (!getWebhookSigningKey()) {
+    return Response.json(
+      {
+        error:
+          "Prepaid top-ups are not open on this network yet. Do not send funds. Pay per call at POST /api/curate/x402 instead.",
+      },
+      { status: 503 }
+    );
+  }
+
   let body: unknown;
 
   try {
