@@ -166,8 +166,15 @@ export async function POST(request: Request) {
   const signature = request.headers.get("x-alchemy-signature");
 
   if (!isValidAlchemySignature(rawBody, signature, signingKey)) {
+    // A rejected genuine delivery means a paid top-up that is never credited,
+    // so make it visible: usually the signing key doesn't match the webhook.
+    console.error(
+      `[alchemy webhook] Rejected delivery: ${signature ? "signature does not match" : "no signature header"}.`
+    );
     return Response.json({ error: "Invalid signature." }, { status: 401 });
   }
+
+  console.log("[alchemy webhook] Signature valid.");
 
   let payload: AlchemyAddressActivityPayload;
   try {
