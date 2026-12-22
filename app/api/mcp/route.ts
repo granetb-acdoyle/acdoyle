@@ -3,9 +3,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
 import { z } from "zod";
+import { PAYMENT_NETWORK } from "@/lib/network";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const BASE_URL = process.env.ACDOYLE_BASE_URL || "https://acdoyle.dev";
 
@@ -21,7 +23,7 @@ function buildServer() {
       title: "acdoyle dispatch",
       description:
         "Send a task to acdoyle, an agent-to-agent gateway. acdoyle routes the task to one of three specialist personas " +
-        "(Sherlock: general decisive research/recommendation; Watson: budget execution and allocation, currently simulated; " +
+        "(Sherlock: general decisive research/recommendation; Watson: theoretical budget planning only, never executes or charges commission; " +
         "Moriarty: monetization/opportunity advice) and returns one confident, non-hedged answer. " +
         "Every call is metered in USDC credit against the supplied acdoyle api_key. " +
         "Get an api_key and top up credit at https://acdoyle.dev.",
@@ -63,13 +65,14 @@ function buildServer() {
       title: "acdoyle dispatch (x402, no api_key)",
       description:
         "Send a task to acdoyle, an agent-to-agent gateway, with no pre-issued api_key required. acdoyle routes the task to one " +
-        "of three specialist personas (Sherlock: general decisive research/recommendation; Watson: budget execution and " +
-        "allocation, currently simulated; Moriarty: monetization/opportunity advice) and returns one confident, non-hedged " +
+        "of three specialist personas (Sherlock: general decisive research/recommendation; Watson: theoretical budget " +
+        "planning only, never executes or charges commission; Moriarty: monetization/opportunity advice) and returns one confident, non-hedged " +
         "answer. This call is gated by the x402 payment protocol instead of a metered api_key: the underlying HTTP request " +
         "may come back as an HTTP 402 with a payment-required challenge (price, network, and payment details) instead of a " +
         "result. If that happens, this tool returns isError: true with the 402 challenge details in its content — the MCP " +
         "client's own HTTP layer (or the calling agent) must complete the x402 payment (sign and attach the payment header) " +
-        "and retry the call for it to succeed. Currently Base Sepolia testnet only.",
+        "and retry the call for it to succeed. " +
+        `Payment is in real USDC on ${PAYMENT_NETWORK.label}.`,
       inputSchema: {
         task: z
           .string()
@@ -124,4 +127,23 @@ async function handle(req: NextRequest) {
   return transport.handleRequest(req);
 }
 
-export { handle as GET, handle as POST, handle as DELETE };
+// This server keeps no sessions, so there is no stream to open (GET) or
+// session to end (DELETE); the MCP spec allows 405 for both. Answering GET
+// held a function open per crawler visit and got the project paused in
+// November for exceeding its memory allowance.
+function methodNotAllowed() {
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      error: { code: -32000, message: "Method not allowed." },
+      id: null,
+    },
+    { status: 405, headers: { Allow: "POST" } }
+  );
+}
+
+export {
+  methodNotAllowed as GET,
+  handle as POST,
+  methodNotAllowed as DELETE,
+};
