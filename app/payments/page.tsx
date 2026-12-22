@@ -64,8 +64,7 @@ export default function PaymentsPage() {
 
         <div className="mt-20 border-t border-sage/10 pt-8">
           <p className="text-sm text-sage">
-            Live on Base mainnet. Payments are in real USDC. Pay-per-call
-            is open; prepaid top-ups open once their mainnet monitoring is on.
+            Live on Base mainnet. Payments are in real USDC.
           </p>
         </div>
       </main>
