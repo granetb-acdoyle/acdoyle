@@ -1,10 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
-
-// Circle's official USDC contract on Base Sepolia testnet.
-// https://developers.circle.com/stablecoins/usdc-contract-addresses
-const USDC_CONTRACT_ADDRESS_BASE_SEPOLIA =
-  "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
 
 // Half of the smallest unit we generate (thousandths of a dollar), so we
 // only ever match the intended intent, never a neighboring one.
@@ -69,7 +65,7 @@ function isUsdcTransferToWallet(
     typeof activity.toAddress === "string" &&
     typeof contractAddress === "string" &&
     contractAddress.toLowerCase() ===
-      USDC_CONTRACT_ADDRESS_BASE_SEPOLIA.toLowerCase() &&
+      PAYMENT_NETWORK.usdc.toLowerCase() &&
     activity.toAddress.toLowerCase() === walletAddress.toLowerCase()
   );
 }

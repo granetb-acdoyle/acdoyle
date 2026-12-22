@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MAINNET_CUTOVER_AT } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -116,6 +117,10 @@ async function getDashboardData() {
   };
 }
 
+function isTestnetRow(createdAt: string): boolean {
+  return new Date(createdAt) < new Date(MAINNET_CUTOVER_AT);
+}
+
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="border border-sage/20 px-5 py-4">
@@ -143,6 +148,8 @@ export default async function InternalDashboardPage() {
         </h1>
         <p className="mt-2 text-sm text-sage">
           Read-only activity view. No actions are taken from this page.
+          Payments before {formatTimestamp(MAINNET_CUTOVER_AT)} UTC were test
+          money on Base Sepolia; the totals include them.
         </p>
 
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -197,7 +204,7 @@ export default async function InternalDashboardPage() {
                     <td className="py-2 pr-4">
                       {row.tx_hash ? (
                         <a
-                          href={`https://sepolia.basescan.org/tx/${row.tx_hash}`}
+                          href={`https://${isTestnetRow(row.created_at) ? "sepolia." : ""}basescan.org/tx/${row.tx_hash}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-brass underline underline-offset-2 hover:text-brass/80"

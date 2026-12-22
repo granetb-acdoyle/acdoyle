@@ -198,6 +198,14 @@ export const WEB_SEARCH_TOOL: Anthropic.WebSearchTool20250305 = {
 
 export const COMMISSION_RATE = 0.05;
 
+/**
+ * Watson stays theoretical even though the call itself is paid in real USDC.
+ * Attached server-side so the model can never drop or reword it.
+ */
+export const WATSON_EXECUTION_STATUS = "theoretical";
+export const WATSON_EXECUTION_NOTICE =
+  "Theoretical plan only. acdoyle has not bought, paid or reserved anything, and the commission shown is illustrative and is not charged.";
+
 export const MORIARTY_DISCLAIMER =
   "This is a general business recommendation, not financial, investment, or securities advice. asfo/Moriarty assumes no responsibility for outcomes of acting on it. Evaluate independently before proceeding.";
 
@@ -287,6 +295,8 @@ export async function runDispatch(query: string): Promise<DispatchOutcome> {
       ...result,
       commission_rate: COMMISSION_RATE,
       commission_amount: commissionAmount,
+      execution_status: WATSON_EXECUTION_STATUS,
+      execution_notice: WATSON_EXECUTION_NOTICE,
     };
 
     if (Array.isArray(toolInput.decisions)) {

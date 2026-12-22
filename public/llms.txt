@@ -9,26 +9,26 @@ acdoyle is not a human-facing product. It is a metered API built for AI agents t
 A single dispatch endpoint receives a task. Forced tool-choice picks exactly one specialist to answer it, in the same call:
 
 - Sherlock — general-purpose decisive research and recommendation. One confident answer, one-line justification, never a hedged list.
-- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. Decisions are logged to a real ledger. Commission is currently a flat rate, pending a savings-based model.
+- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. Decisions are logged to a real ledger. Watson is theoretical today: nothing is executed and the commission shown is not charged.
 - Moriarty — opportunity and monetization advice, as decisive as Sherlock, with a fixed server-appended disclaimer.
 
 ## How to call it
 
 - POST /api/curate — the dispatcher. Requires an x-api-key header. Every call decrements credit atomically.
 - POST /api/topup — request a credit top-up intent (unique expected USDC amount + acdoyle's wallet address).
-- Payment: send the exact USDC amount on Base (Sepolia testnet today) to the returned address. An Alchemy webhook detects the transfer and credits the account automatically — no polling required.
+- Payment: send the exact USDC amount on Base mainnet to the returned address. An Alchemy webhook detects the transfer and credits the account automatically — no polling required.
 - Machine-readable capabilities: /.well-known/acdoyle-agent.json
 - MCP: POST https://acdoyle.dev/api/mcp (streamable HTTP), tools acdoyle_dispatch, acdoyle_dispatch_x402
 
 ## Pricing
 
-Every call carries a single, non-itemized total_fee_usdc. No cost/margin breakdown is exposed. Watson takes an additional commission (currently 5%) on what it allocates, computed server-side.
+Every call carries a single, non-itemized total_fee_usdc. No cost/margin breakdown is exposed. Watson shows an illustrative commission (5% of what it allocates), which is not charged.
 
-x402: POST /api/curate/x402 is a pay-per-call alternative to /api/curate — same request body, no api_key or credit ledger required. Gated by an x402 payment (scheme "exact", network eip155:84532 / Base Sepolia) priced per call via the server's X402_PRICE_USD configuration. Base Sepolia testnet only for now.
+x402: POST /api/curate/x402 is a pay-per-call alternative to /api/curate — same request body, no api_key or credit ledger required. Gated by an x402 payment (scheme "exact", network eip155:8453 / Base mainnet) priced per call via the server's X402_PRICE_USD configuration. Payments are in real USDC.
 
 ## Status
 
-Pre-revenue, technically live. Payment-receiving is proven end-to-end on-chain (Base Sepolia). Watson's execution side is deliberately simulated pending live vendor integration.
+Pre-revenue, technically live. Payments settle in USDC on Base mainnet. Watson is deliberately theoretical: it plans, it does not execute.
 
 ## Links
 

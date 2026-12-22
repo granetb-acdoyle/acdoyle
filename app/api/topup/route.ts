@@ -1,4 +1,5 @@
 import { createHash, randomInt } from "node:crypto";
+import { PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 
 const CREDITS_PER_USD = 100;
@@ -101,5 +102,9 @@ export async function POST(request: Request) {
   return Response.json({
     expected_amount: expectedAmount,
     wallet_address: walletAddress,
+    network: PAYMENT_NETWORK.caip2,
+    network_name: PAYMENT_NETWORK.label,
+    usdc_contract: PAYMENT_NETWORK.usdc,
+    expires_at: expiresAt,
   });
 }

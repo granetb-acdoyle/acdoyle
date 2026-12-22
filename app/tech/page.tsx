@@ -5,7 +5,7 @@ const STACK = [
   { label: "Runtime", value: "Next.js + TypeScript on Vercel" },
   { label: "Database", value: "Supabase (Postgres)" },
   { label: "Model", value: "Claude (Anthropic API)" },
-  { label: "Chain", value: "Base, Sepolia testnet today" },
+  { label: "Chain", value: "Base mainnet" },
   { label: "On-chain detection", value: "Alchemy" },
   { label: "x402 settlement", value: "Coinbase Developer Platform" },
 ];

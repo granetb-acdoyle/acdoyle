@@ -57,12 +57,14 @@ export default function PaymentsPage() {
             instructs the calling agent on exactly what to pay and where, so
             the calling agent&apos;s own wallet executes the payment
             directly with the vendor. acdoyle is never in the funds path.
+            Watson is theoretical today: it plans, nothing is executed, and
+            no commission is charged.
           </p>
         </section>
 
         <div className="mt-20 border-t border-sage/10 pt-8">
           <p className="text-sm text-sage">
-            Currently live on Base Sepolia (testnet).
+            Live on Base mainnet. Payments are in real USDC.
           </p>
         </div>
       </main>

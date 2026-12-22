@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { withX402, x402ResourceServer } from "@x402/next";
+import { createCdpFacilitatorClient } from "@coinbase/cdp-sdk/x402";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import {
   bazaarResourceServerExtension,
   declareDiscoveryExtension,
 } from "@x402/extensions/bazaar";
+import { PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 import {
   DispatchConfigError,
@@ -21,9 +23,25 @@ if (!payTo) {
 
 const priceUsd = process.env.X402_PRICE_USD || "0.05";
 
-const facilitatorClient = new HTTPFacilitatorClient({
-  url: "https://x402.org/facilitator",
-});
+const cdpApiKeyId = process.env.CDP_API_KEY_ID;
+const cdpApiKeySecret = process.env.CDP_API_KEY_SECRET;
+
+// Only Coinbase's CDP facilitator settles on mainnet, and it needs API keys.
+// Throwing at module load fails the build, so a deployment without the keys
+// never replaces a working one.
+if (!PAYMENT_NETWORK.testnet && (!cdpApiKeyId || !cdpApiKeySecret)) {
+  throw new Error(
+    "CDP_API_KEY_ID and CDP_API_KEY_SECRET are required to take payment on Base mainnet."
+  );
+}
+
+const facilitatorClient =
+  cdpApiKeyId && cdpApiKeySecret
+    ? createCdpFacilitatorClient({
+        apiKeyId: cdpApiKeyId,
+        apiKeySecret: cdpApiKeySecret,
+      })
+    : new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
 
 /**
  * withX402 settles payment (and fires onAfterSettle) only strictly AFTER this
@@ -61,7 +79,7 @@ const BAZAAR_QUERY_EXAMPLE =
   "Find the best CI provider for a 200-repo org under $500/mo";
 
 const resourceServer = new x402ResourceServer(facilitatorClient)
-  .register("eip155:84532", new ExactEvmScheme())
+  .register(PAYMENT_NETWORK.caip2, new ExactEvmScheme())
   .registerExtension(bazaarResourceServerExtension)
   .onAfterSettle(async (context) => {
     if (!context.result.success || !context.result.transaction) return;
@@ -158,10 +176,10 @@ export const POST = withX402(
       accepts: {
         scheme: "exact",
         price: `$${priceUsd}`,
-        network: "eip155:84532",
+        network: PAYMENT_NETWORK.caip2,
         payTo,
       },
-      description: "acdoyle dispatch (Sherlock/Watson/Moriarty), paid per call via x402 on Base Sepolia testnet",
+      description: `acdoyle dispatch (Sherlock/Watson/Moriarty), paid per call via x402 on ${PAYMENT_NETWORK.label}. Watson is theoretical: it plans, it never executes`,
       extensions: declareDiscoveryExtension({
         bodyType: "json",
         input: { query: BAZAAR_QUERY_EXAMPLE },

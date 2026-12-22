@@ -26,6 +26,7 @@ type WatsonResult = {
   notes: string;
   commission_rate: number;
   commission_amount: number;
+  execution_notice: string;
 };
 
 type MoriartyResult = {
@@ -192,9 +193,13 @@ export default function Home() {
               </p>
               <p>
                 <span className="text-sage">
-                  Commission ({(result.commission_rate * 100).toFixed(0)}%):{" "}
+                  Illustrative commission, not charged ({(result.commission_rate * 100).toFixed(0)}%):{" "}
                 </span>
                 ${result.commission_amount.toFixed(2)}
+              </p>
+              <p>
+                <span className="text-sage">Theoretical: </span>
+                {result.execution_notice}
               </p>
               {result.notes && (
                 <p>

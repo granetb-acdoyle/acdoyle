@@ -30,9 +30,9 @@ export default function WatsonPage() {
             <p className="mt-4 text-base leading-relaxed text-parchment/90">
               Watson never receives, holds, or forwards funds: its output is
               an instruction, not a transaction. The calling agent&apos;s own
-              wallet executes the payment directly with the vendor. acdoyle
-              earns a commission, currently a flat rate, only once a real
-              payment is confirmed.
+              wallet executes the payment directly with the vendor. Watson
+              is theoretical today: every plan is illustrative, nothing is
+              executed, and the commission shown is not charged.
             </p>
           </section>
         </div>
@@ -41,7 +41,7 @@ export default function WatsonPage() {
           Watson&apos;s allocations are recommendations, not guarantees of
           price or availability. The calling agent is responsible for
           verifying and executing any payment. The commission model is
-          currently a flat rate, not yet savings-based.
+          a flat-rate illustration, not yet savings-based.
         </p>
       </main>
     </div>

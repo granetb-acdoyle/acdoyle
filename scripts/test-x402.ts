@@ -1,13 +1,15 @@
 /**
  * End-to-end test of the x402 payment rail: acts as an x402 CLIENT, signing
  * a real payment authorization with WALLET_PRIVATE_KEY, and makes one real
- * paid POST call to /api/curate/x402 on Base Sepolia testnet.
+ * paid POST call to /api/curate/x402. Spends REAL USDC unless
+ * PAYMENT_NETWORK=base-sepolia is set.
  */
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { x402Client } from "@x402/core/client";
 import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { decodePaymentResponseHeader } from "@x402/core/http";
 import { privateKeyToAccount } from "viem/accounts";
+import { PAYMENT_NETWORK } from "../lib/network";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const TEST_QUERY =
@@ -27,12 +29,12 @@ async function main() {
   logStage("Stage 1: Building the x402-aware fetch client");
   const account = privateKeyToAccount(walletPrivateKey as `0x${string}`);
   console.log(`Signer address: ${account.address}`);
-  console.log("Network: eip155:84532 (Base Sepolia)");
+  console.log(`Network: ${PAYMENT_NETWORK.caip2} (${PAYMENT_NETWORK.label})`);
 
   const client = new x402Client();
   registerExactEvmScheme(client, {
     signer: account,
-    networks: ["eip155:84532"],
+    networks: [PAYMENT_NETWORK.caip2],
   });
 
   const fetchWithPayment = wrapFetchWithPayment(fetch, client);
