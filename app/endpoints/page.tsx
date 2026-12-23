@@ -62,6 +62,11 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
         label: "POST /api/curate/x402",
         value: "x402 pay-per-call, no key needed.",
       },
+      {
+        label: "POST /api/watson/confirm",
+        value:
+          "Reports what a Watson payment really cost. Uses x-api-key, or the one-time code from an x402 answer.",
+      },
     ],
   },
   {

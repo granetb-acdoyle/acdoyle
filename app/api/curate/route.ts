@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { recordDecisions } from "@/lib/confirmations";
 import { supabase } from "@/lib/supabase";
 import {
   DispatchConfigError,
@@ -63,12 +64,7 @@ export async function POST(request: Request) {
   try {
     const { persona, result, watsonDecisionRows } = await runDispatch(query);
 
-    const watsonDecisionRowsWithKey = watsonDecisionRows.map((row) => ({
-      ...row,
-      api_key_id: apiKeyRow.id,
-    }));
-
-    const [decrementResult, usageLogResult, watsonDecisionsResult] =
+    const [decrementResult, usageLogResult, answer] =
       await Promise.all([
         supabase.rpc("decrement_credits", { key_id: apiKeyRow.id }),
         supabase.from("usage_logs").insert({
@@ -77,9 +73,9 @@ export async function POST(request: Request) {
           persona,
           payment_method: "credit",
         }),
-        watsonDecisionRowsWithKey.length > 0
-          ? supabase.from("watson_decisions").insert(watsonDecisionRowsWithKey)
-          : Promise.resolve({ error: null }),
+        recordDecisions(result, watsonDecisionRows, apiKeyRow.id, (rows) =>
+          supabase.from("watson_decisions").insert(rows)
+        ),
       ]);
 
     if (decrementResult.error) {
@@ -91,14 +87,8 @@ export async function POST(request: Request) {
     if (usageLogResult.error) {
       console.error("Failed to insert usage log:", usageLogResult.error);
     }
-    if (watsonDecisionsResult.error) {
-      console.error(
-        "Failed to insert watson_decisions:",
-        watsonDecisionsResult.error
-      );
-    }
 
-    return Response.json(result);
+    return Response.json(answer);
   } catch (error) {
     if (error instanceof DispatchConfigError) {
       return Response.json({ error: error.message }, { status: 500 });

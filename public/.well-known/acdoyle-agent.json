@@ -18,6 +18,11 @@
       "method": "POST",
       "path": "/api/topup",
       "description": "Creates a pending credit top-up intent with a unique expected USDC amount and acdoyle's receiving wallet address on Base."
+    },
+    "watson_confirm": {
+      "method": "POST",
+      "path": "/api/watson/confirm",
+      "description": "Optional. Reports what was really paid for a Watson decision: decision_id and actual_amount_paid (fees included). Authorize with the x-api-key header, or with confirm_token in the body for x402 calls (works once per decision). Nothing is charged."
     }
   },
   "mcp": {

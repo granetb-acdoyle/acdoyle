@@ -27,6 +27,7 @@ Each item in decisions carries a payment object: recommended_method, reason, ins
 - Fees are computed by the server from published price lists plus live Base network fees and exchange rates. The model never supplies a fee.
 - For a precise answer, say where you bank, how you can pay, and what the vendor accepts.
 - If verify_acceptance_first is true, confirm the method with the vendor before paying.
+- To report what you really paid, POST /api/watson/confirm with decision_id and actual_amount_paid (fees included). Authorize with your x-api-key, or with the confirm_token from the answer if you paid over x402. A token works once per decision. Nothing is charged.
 - acdoyle never returns an address to pay. Take payment details from the vendor.
 
 ## Pricing

@@ -1,9 +1,11 @@
-import { createHash } from "node:crypto";
+import { hashSecret, tokenMatches } from "@/lib/confirmations";
 import { supabase } from "@/lib/supabase";
 
 // Placeholder — % of realized savings vs. market baseline, needs real
 // calibration once a pilot category exists.
 const SAVINGS_COMMISSION_RATE = 0.3;
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -20,10 +22,11 @@ export async function POST(request: Request) {
   const decisionId = body?.decision_id;
   const actualAmountPaid = body?.actual_amount_paid;
   const marketBaselineAmount = body?.market_baseline_amount;
+  const confirmToken = body?.confirm_token;
 
-  if (typeof decisionId !== "string" || decisionId.trim().length === 0) {
+  if (typeof decisionId !== "string" || !UUID.test(decisionId)) {
     return Response.json(
-      { error: "Field \"decision_id\" is required." },
+      { error: "Field \"decision_id\" is required and must be the id from Watson's answer." },
       { status: 400 }
     );
   }
@@ -42,34 +45,40 @@ export async function POST(request: Request) {
   }
 
   const providedKey = request.headers.get("x-api-key");
-  if (!providedKey) {
+  const hasToken = typeof confirmToken === "string" && confirmToken.length > 0;
+  if (!providedKey && !hasToken) {
     return Response.json(
-      { error: "Missing \"x-api-key\" header." },
+      {
+        error:
+          "Send the \"x-api-key\" header, or \"confirm_token\" in the body if you paid over x402.",
+      },
       { status: 401 }
     );
   }
 
-  const keyHash = createHash("sha256").update(providedKey).digest("hex");
+  let apiKeyId: string | null = null;
+  if (providedKey) {
+    const { data: apiKeyRow, error: apiKeyLookupError } = await supabase
+      .from("api_keys")
+      .select("id")
+      .eq("key_hash", hashSecret(providedKey))
+      .maybeSingle();
 
-  const { data: apiKeyRow, error: apiKeyLookupError } = await supabase
-    .from("api_keys")
-    .select("id")
-    .eq("key_hash", keyHash)
-    .maybeSingle();
-
-  if (apiKeyLookupError) {
-    return Response.json(
-      { error: `Failed to validate API key: ${apiKeyLookupError.message}` },
-      { status: 500 }
-    );
-  }
-  if (!apiKeyRow) {
-    return Response.json({ error: "Invalid API key." }, { status: 401 });
+    if (apiKeyLookupError) {
+      return Response.json(
+        { error: `Failed to validate API key: ${apiKeyLookupError.message}` },
+        { status: 500 }
+      );
+    }
+    if (!apiKeyRow) {
+      return Response.json({ error: "Invalid API key." }, { status: 401 });
+    }
+    apiKeyId = apiKeyRow.id;
   }
 
   const { data: decisionRow, error: decisionLookupError } = await supabase
     .from("watson_decisions")
-    .select("id, api_key_id")
+    .select("id, api_key_id, confirm_token_hash")
     .eq("id", decisionId)
     .maybeSingle();
 
@@ -79,9 +88,12 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-  if (!decisionRow || decisionRow.api_key_id !== apiKeyRow.id) {
+  const ownsByKey = apiKeyId !== null && decisionRow?.api_key_id === apiKeyId;
+  const ownsByToken =
+    hasToken && tokenMatches(confirmToken, decisionRow?.confirm_token_hash ?? null);
+  if (!decisionRow || (!ownsByKey && !ownsByToken)) {
     return Response.json(
-      { error: "Decision not found for this API key." },
+      { error: "Decision not found for these credentials." },
       { status: 404 }
     );
   }
@@ -96,7 +108,7 @@ export async function POST(request: Request) {
       ? Math.max(0, baseline - actualAmountPaid) * SAVINGS_COMMISSION_RATE
       : null;
 
-  const { error: updateError } = await supabase
+  const update = supabase
     .from("watson_decisions")
     .update({
       status: "confirmed",
@@ -106,11 +118,23 @@ export async function POST(request: Request) {
       confirmed_at: new Date().toISOString(),
     })
     .eq("id", decisionId);
+  // A code works once. Checked in the same statement as the write, so two
+  // simultaneous requests can't both succeed.
+  const { data: updated, error: updateError } = await (
+    ownsByKey ? update : update.eq("status", "recommended")
+  ).select("id");
 
   if (updateError) {
     return Response.json(
       { error: `Failed to update decision: ${updateError.message}` },
       { status: 500 }
+    );
+  }
+
+  if (!updated?.length) {
+    return Response.json(
+      { error: "This decision was already confirmed." },
+      { status: 409 }
     );
   }
 
@@ -120,5 +144,6 @@ export async function POST(request: Request) {
     actual_amount_paid: actualAmountPaid,
     market_baseline_amount: baseline,
     commission_owed: commissionOwed,
+    commission_charged: false,
   });
 }

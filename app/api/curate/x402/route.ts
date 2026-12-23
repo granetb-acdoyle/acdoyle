@@ -8,6 +8,7 @@ import {
   bazaarResourceServerExtension,
   declareDiscoveryExtension,
 } from "@x402/extensions/bazaar";
+import { recordDecisions } from "@/lib/confirmations";
 import { PAYMENT_NETWORK } from "@/lib/network";
 import { supabase } from "@/lib/supabase";
 import {
@@ -140,16 +141,16 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       console.error("Failed to insert usage log (x402):", usageLogError);
     }
 
-    // watson_decisions.api_key_id is NOT nullable (verified against the live
-    // schema) — there's no api key row to attach on this rail, so skip the
-    // insert entirely rather than let a failed insert break a paid response.
-    if (watsonDecisionRows.length > 0) {
-      console.log(
-        "Skipping watson_decisions insert for x402 payment: api_key_id is required on watson_decisions and there is no api key for this rail."
-      );
-    }
+    // No API key on this rail, so each saved decision is confirmed with a
+    // one-time code returned in the answer.
+    const answer = await recordDecisions(
+      result,
+      watsonDecisionRows,
+      null,
+      (rows) => supabase.from("watson_decisions").insert(rows)
+    );
 
-    const response = NextResponse.json(result);
+    const response = NextResponse.json(answer);
     if (!usageLogError) {
       response.headers.set(USAGE_LOG_ID_HEADER, usageLogId);
     }
