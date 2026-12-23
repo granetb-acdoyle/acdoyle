@@ -12,7 +12,7 @@
       "request_body": {
         "query": "string — the task or question, in plain language. The router picks Sherlock, Watson, or Moriarty automatically."
       },
-      "response": "Persona-shaped JSON. Sherlock/Moriarty: decisive recommendation plus rationale. Watson: allocation decision log plus computed commission (theoretical: nothing is executed, no commission is charged)."
+      "response": "Persona-shaped JSON. Sherlock/Moriarty: decisive recommendation plus rationale. Watson: allocation decision log, each with a payment object comparing payment-method costs and recommending one, plus payment_summary (the caller pays; no commission is charged)."
     },
     "topup": {
       "method": "POST",
@@ -36,7 +36,7 @@
   },
   "personas": {
     "sherlock": "General-purpose decisive research and recommendation. One confident answer with a one-line justification, never a hedged list.",
-    "watson": "Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. Decisions are logged to a real ledger. Watson is theoretical today: nothing is executed and the commission shown is not charged.",
+    "watson": "Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. For each payment it compares the cost of x402, USDC on Base, card, SEPA, ACH, US wire, SWIFT and PayPal, and recommends one. The caller pays; the commission shown is not charged.",
     "moriarty": "Opportunity and monetization advice, as decisive as Sherlock, with a fixed disclaimer appended by the server."
   },
   "status": "pre-revenue, live on Base mainnet"

@@ -23,7 +23,7 @@ function buildServer() {
       title: "acdoyle dispatch",
       description:
         "Send a task to acdoyle, an agent-to-agent gateway. acdoyle routes the task to one of three specialist personas " +
-        "(Sherlock: general decisive research/recommendation; Watson: theoretical budget planning only, never executes or charges commission; " +
+        "(Sherlock: general decisive research/recommendation; Watson: budget planning plus a cost comparison of payment methods with one recommended, never holds or moves funds; " +
         "Moriarty: monetization/opportunity advice) and returns one confident, non-hedged answer. " +
         "Every call is metered in USDC credit against the supplied acdoyle api_key. " +
         "Get an api_key and top up credit at https://acdoyle.dev.",
@@ -65,8 +65,8 @@ function buildServer() {
       title: "acdoyle dispatch (x402, no api_key)",
       description:
         "Send a task to acdoyle, an agent-to-agent gateway, with no pre-issued api_key required. acdoyle routes the task to one " +
-        "of three specialist personas (Sherlock: general decisive research/recommendation; Watson: theoretical budget " +
-        "planning only, never executes or charges commission; Moriarty: monetization/opportunity advice) and returns one confident, non-hedged " +
+        "of three specialist personas (Sherlock: general decisive research/recommendation; Watson: budget " +
+        "planning plus a cost comparison of payment methods with one recommended, never holds or moves funds; Moriarty: monetization/opportunity advice) and returns one confident, non-hedged " +
         "answer. This call is gated by the x402 payment protocol instead of a metered api_key: the underlying HTTP request " +
         "may come back as an HTTP 402 with a payment-required challenge (price, network, and payment details) instead of a " +
         "result. If that happens, this tool returns isError: true with the 402 challenge details in its content — the MCP " +

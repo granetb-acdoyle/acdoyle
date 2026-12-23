@@ -9,7 +9,7 @@ acdoyle is not a human-facing product. It is a metered API built for AI agents t
 A single dispatch endpoint receives a task. Forced tool-choice picks exactly one specialist to answer it, in the same call:
 
 - Sherlock — general-purpose decisive research and recommendation. One confident answer, one-line justification, never a hedged list.
-- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. Decisions are logged to a real ledger. Watson is theoretical today: nothing is executed and the commission shown is not charged.
+- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. For each payment it compares the cost of x402, USDC on Base, card, SEPA, ACH, US wire, SWIFT and PayPal, and recommends one. The caller pays; the commission shown is not charged.
 - Moriarty — opportunity and monetization advice, as decisive as Sherlock, with a fixed server-appended disclaimer.
 
 ## How to call it
@@ -20,6 +20,15 @@ A single dispatch endpoint receives a task. Forced tool-choice picks exactly one
 - Machine-readable capabilities: /.well-known/acdoyle-agent.json
 - MCP: POST https://acdoyle.dev/api/mcp (streamable HTTP), tools acdoyle_dispatch, acdoyle_dispatch_x402
 
+## Watson's payment comparison
+
+Each item in decisions carries a payment object: recommended_method, reason, instruction, options (payer_cost, vendor_cost, total_to_pay, cost_complete, speed, reversible, basis, source), excluded, cheaper_if_accepted and assumptions. payment_summary totals the fees for the plan.
+
+- Fees are computed by the server from published price lists plus live Base network fees and exchange rates. The model never supplies a fee.
+- For a precise answer, say where you bank, how you can pay, and what the vendor accepts.
+- If verify_acceptance_first is true, confirm the method with the vendor before paying.
+- acdoyle never returns an address to pay. Take payment details from the vendor.
+
 ## Pricing
 
 Every call carries a single, non-itemized total_fee_usdc. No cost/margin breakdown is exposed. Watson shows an illustrative commission (5% of what it allocates), which is not charged.
@@ -28,7 +37,7 @@ x402: POST /api/curate/x402 is a pay-per-call alternative to /api/curate — sam
 
 ## Status
 
-Pre-revenue, technically live. Payments settle in USDC on Base mainnet. Watson is deliberately theoretical: it plans, it does not execute.
+Pre-revenue, technically live. Payments settle in USDC on Base mainnet. Watson compares and recommends; the caller pays the vendor directly.
 
 ## Links
 

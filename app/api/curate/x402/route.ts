@@ -179,7 +179,7 @@ export const POST = withX402(
         network: PAYMENT_NETWORK.caip2,
         payTo,
       },
-      description: `acdoyle dispatch (Sherlock/Watson/Moriarty), paid per call via x402 on ${PAYMENT_NETWORK.label}. Watson is theoretical: it plans, it never executes`,
+      description: `acdoyle dispatch (Sherlock/Watson/Moriarty), paid per call via x402 on ${PAYMENT_NETWORK.label}. Watson compares payment costs and recommends a method: the caller pays, acdoyle never holds funds`,
       extensions: declareDiscoveryExtension({
         bodyType: "json",
         input: { query: BAZAAR_QUERY_EXAMPLE },

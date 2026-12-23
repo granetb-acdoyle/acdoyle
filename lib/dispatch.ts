@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { ACCEPTANCE_BASES, PAYMENT_METHODS, REGIONS } from "./payment-costs";
+import { addPaymentComparisons } from "./watson";
 
 export const SYSTEM_PROMPT = `You are acdoyle's dispatcher. For every incoming query, pick the single best-fit
 specialist below and answer fully in that persona's voice, entirely within
@@ -13,12 +15,21 @@ briefly inline instead of asking.
    Favor the non-obvious, well-reasoned answer over the generic first
    answer, and treat every stated constraint as a hard requirement.
 
-2. delegate_to_watson — budget planning. Given a budget and parameters,
-   decide concrete allocations as if actually executing them: specific
+2. delegate_to_watson — budget planning and payment-method choice. Pick
+   Watson for any question about splitting a budget, or about the cheapest
+   way to pay a given vendor or bill (use a single decision for one bill).
+   Given a budget and parameters, decide concrete allocations as if actually executing them: specific
    vendor or target names where sensible, decisive amounts, no hedging.
    Watson is non-custodial: it never holds or moves the caller's funds
    itself. Its output instructs the calling agent on exactly what to pay
    and where, so the calling agent executes the payment itself.
+   The platform compares the cost of each payment method and recommends one
+   after your response, so never state a payment fee or recommend a method
+   yourself. Report the facts it needs: who pays, where the vendor is, what
+   it bills in, and which methods it accepts. Mark acceptance as "assumed"
+   unless the caller said so or you found it by searching. Never write a
+   wallet address, IBAN or account number: the caller gets those from the
+   vendor.
 
 3. consult_moriarty — business and monetization recommendations, drawing
    on acdoyle's unique edge (including but not limited to proprietary data).
@@ -123,17 +134,67 @@ export const WATSON_TOOL: Anthropic.Tool = {
               type: "string",
               description: "The specific vendor, target, or line item.",
             },
-            amount: { type: "number" },
+            amount: {
+              type: "number",
+              description: "Amount in the plan's currency.",
+            },
             action: {
               type: "string",
               description:
                 "The concrete action the calling agent should take to execute this allocation itself " +
-                "(the specific purchase, link, or payment instruction) — Watson instructs, it does not pay.",
+                "(the specific purchase or link) — Watson instructs, it does not pay. " +
+                "Do not name a payment method or fee here: the platform adds that.",
+            },
+            vendor_region: {
+              type: "string",
+              enum: [...REGIONS],
+              description: "Where the vendor's billing entity is. 'unknown' if unclear.",
+            },
+            vendor_currency: {
+              type: "string",
+              description: "ISO 4217 code the vendor bills in, e.g. USD.",
+            },
+            vendor_accepts: {
+              type: "array",
+              items: { type: "string", enum: [...PAYMENT_METHODS] },
+              description:
+                "Payment methods this vendor accepts. If you must assume, list only the ones businesses like it normally take.",
+            },
+            acceptance_basis: {
+              type: "string",
+              enum: [...ACCEPTANCE_BASES],
+              description:
+                "'stated' if the caller said so, 'verified' if you found it by searching, otherwise 'assumed'.",
             },
           },
-          required: ["category", "target", "amount", "action"],
+          required: [
+            "category",
+            "target",
+            "amount",
+            "action",
+            "vendor_region",
+            "vendor_currency",
+            "vendor_accepts",
+            "acceptance_basis",
+          ],
           additionalProperties: false,
         },
+      },
+      currency: {
+        type: "string",
+        description:
+          "ISO 4217 code of the budget; every amount in the plan is in it. USD if unstated or if the budget is in USDC.",
+      },
+      payer_region: {
+        type: "string",
+        enum: [...REGIONS],
+        description: "Where the payer banks. 'unknown' unless the caller said.",
+      },
+      payer_methods: {
+        type: "array",
+        items: { type: "string", enum: [...PAYMENT_METHODS] },
+        description:
+          "Only methods the caller said it can pay with. Empty if it didn't say.",
       },
       total_allocated: { type: "number" },
       unallocated_remainder: { type: "number" },
@@ -144,6 +205,9 @@ export const WATSON_TOOL: Anthropic.Tool = {
     required: [
       "budget_summary",
       "decisions",
+      "currency",
+      "payer_region",
+      "payer_methods",
       "total_allocated",
       "unallocated_remainder",
       "notes",
@@ -199,12 +263,12 @@ export const WEB_SEARCH_TOOL: Anthropic.WebSearchTool20250305 = {
 export const COMMISSION_RATE = 0.05;
 
 /**
- * Watson stays theoretical even though the call itself is paid in real USDC.
- * Attached server-side so the model can never drop or reword it.
+ * Watson compares and recommends; the caller pays. Attached server-side so the
+ * model can never drop or reword it.
  */
-export const WATSON_EXECUTION_STATUS = "theoretical";
+export const WATSON_EXECUTION_STATUS = "caller_pays";
 export const WATSON_EXECUTION_NOTICE =
-  "Theoretical plan only. acdoyle has not bought, paid or reserved anything, and the commission shown is illustrative and is not charged.";
+  "acdoyle has not paid, bought or reserved anything and never holds your funds: you pay the vendor directly. Payment costs are estimates from published fees and live network rates; your bank or card may differ. The commission shown is illustrative and is not charged.";
 
 export const MORIARTY_DISCLAIMER =
   "This is a general business recommendation, not financial, investment, or securities advice. asfo/Moriarty assumes no responsibility for outcomes of acting on it. Evaluate independently before proceeding.";
@@ -292,7 +356,7 @@ export async function runDispatch(query: string): Promise<DispatchOutcome> {
     const totalAllocated = Number(toolInput.total_allocated) || 0;
     const commissionAmount = totalAllocated * COMMISSION_RATE;
     result = {
-      ...result,
+      ...(await addPaymentComparisons(result)),
       commission_rate: COMMISSION_RATE,
       commission_amount: commissionAmount,
       execution_status: WATSON_EXECUTION_STATUS,

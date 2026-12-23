@@ -1,0 +1,91 @@
+import {
+  ACCEPTANCE_BASES,
+  FEES_CHECKED_AT,
+  PAYMENT_METHODS,
+  REGIONS,
+  comparePaymentMethods,
+  getLiveRates,
+  unavailable,
+  type LiveRates,
+  type PayerContext,
+  type PaymentMethod,
+} from "./payment-costs";
+
+type Json = Record<string, unknown>;
+
+function oneOf<T extends string>(values: readonly T[], value: unknown, fallback: T): T {
+  return values.includes(value as T) ? (value as T) : fallback;
+}
+
+function methods(value: unknown): PaymentMethod[] {
+  return Array.isArray(value)
+    ? PAYMENT_METHODS.filter((method) => value.includes(method))
+    : [];
+}
+
+function currencyCode(value: unknown, fallback: string): string {
+  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
+  if (code === "USDC") return "USD";
+  return /^[A-Z]{3}$/.test(code) ? code : fallback;
+}
+
+/**
+ * Adds a payment comparison to each of Watson's decisions and a total for the
+ * plan. Model output is treated as untrusted: anything unrecognized falls back
+ * to "unknown" or "assumed", never to a more confident answer.
+ */
+export async function addPaymentComparisons(
+  plan: Json,
+  loadRates: (currency: string) => Promise<LiveRates | null> = getLiveRates
+): Promise<Json> {
+  const currency = currencyCode(plan.currency, "USD");
+  const payer: PayerContext = {
+    currency,
+    region: oneOf(REGIONS, plan.payer_region, "unknown"),
+    methods: methods(plan.payer_methods),
+  };
+  const rates = await loadRates(currency);
+  const decisions = Array.isArray(plan.decisions) ? (plan.decisions as Json[]) : [];
+
+  let totalCost = 0;
+  let complete = true;
+
+  const compared = decisions.map((decision) => {
+    const payment = rates
+      ? comparePaymentMethods(
+          payer,
+          {
+            target: String(decision.target ?? "the vendor"),
+            amount: Number(decision.amount),
+            region: oneOf(REGIONS, decision.vendor_region, "unknown"),
+            currency: currencyCode(decision.vendor_currency, currency),
+            accepts: methods(decision.vendor_accepts),
+            acceptanceBasis: oneOf(ACCEPTANCE_BASES, decision.acceptance_basis, "assumed"),
+          },
+          rates
+        )
+      : unavailable(currency, `No live exchange rate for ${currency}, so costs can't be compared.`);
+    const best = payment.options[0];
+    if (best) totalCost += best.payer_cost;
+    if (Number(decision.amount) > 0 && !best?.cost_complete) complete = false;
+    return { ...decision, payment };
+  });
+
+  const total = Math.round(totalCost * 1e6) / 1e6;
+  return {
+    ...plan,
+    currency,
+    decisions: compared,
+    payment_summary: {
+      currency,
+      total_payer_cost: total,
+      cost_complete: complete,
+      // Null when some costs are unknown: a "yes" would be a guess.
+      fits_unallocated_remainder: complete
+        ? total <= (Number(plan.unallocated_remainder) || 0) + 0.01
+        : null,
+      fees_checked_at: FEES_CHECKED_AT,
+      live_rates_at: rates?.asOf ?? null,
+    },
+  };
+}

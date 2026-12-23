@@ -57,8 +57,8 @@ export default function PaymentsPage() {
             instructs the calling agent on exactly what to pay and where, so
             the calling agent&apos;s own wallet executes the payment
             directly with the vendor. acdoyle is never in the funds path.
-            Watson is theoretical today: it plans, nothing is executed, and
-            no commission is charged.
+            Watson compares what each payment method would cost and
+            recommends one. No commission is charged.
           </p>
         </section>
 

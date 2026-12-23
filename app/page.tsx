@@ -16,7 +16,7 @@ const PERSONAS = [
     href: "/watson",
     Icon: WatsonIcon,
     description:
-      "The budget's loyal executor. Tells the calling agent exactly what to pay and where. acdoyle never holds the funds itself.",
+      "The budget's loyal executor. Tells the calling agent what to pay, where, and the cheapest way to pay it. acdoyle never holds the funds itself.",
   },
   {
     name: "Moriarty",
