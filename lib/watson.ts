@@ -41,6 +41,7 @@ export async function addPaymentComparisons(
   const currency = currencyCode(plan.currency, "USD");
   const payer: PayerContext = {
     currency,
+    accountCurrency: currencyCode(plan.payer_currency, currency),
     region: oneOf(REGIONS, plan.payer_region, "unknown"),
     methods: methods(plan.payer_methods),
   };

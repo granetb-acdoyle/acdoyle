@@ -24,9 +24,9 @@ briefly inline instead of asking.
    itself. Its output instructs the calling agent on exactly what to pay
    and where, so the calling agent executes the payment itself.
    The platform compares the cost of each payment method and recommends one
-   after your response, so never state a payment fee or recommend a method
-   yourself. Report the facts it needs: who pays, where the vendor is, what
-   it bills in, and which methods it accepts. Mark acceptance as "assumed"
+   after your response, so never name, compare or price payment methods,
+   banks or exchange services in any text field, notes included. Report the facts it needs: who pays, where the vendor is, what
+   it bills in, what currency the payer holds, and which methods it accepts. Mark acceptance as "assumed"
    unless the caller said so or you found it by searching. Never write a
    wallet address, IBAN or account number: the caller gets those from the
    vendor.
@@ -185,6 +185,11 @@ export const WATSON_TOOL: Anthropic.Tool = {
         description:
           "ISO 4217 code of the budget; every amount in the plan is in it. USD if unstated or if the budget is in USDC.",
       },
+      payer_currency: {
+        type: "string",
+        description:
+          "ISO 4217 code of the money the payer actually holds, which can differ from the plan's currency: a CHF account paying a EUR invoice is CHF. USD if it holds USDC. The plan's currency if unstated.",
+      },
       payer_region: {
         type: "string",
         enum: [...REGIONS],
@@ -194,7 +199,7 @@ export const WATSON_TOOL: Anthropic.Tool = {
         type: "array",
         items: { type: "string", enum: [...PAYMENT_METHODS] },
         description:
-          "Only methods the caller said it can pay with. Empty if it didn't say.",
+          "Only methods the caller explicitly said it can pay with. Never infer them from where it banks. Empty if it didn't say.",
       },
       total_allocated: { type: "number" },
       unallocated_remainder: { type: "number" },
@@ -206,6 +211,7 @@ export const WATSON_TOOL: Anthropic.Tool = {
       "budget_summary",
       "decisions",
       "currency",
+      "payer_currency",
       "payer_region",
       "payer_methods",
       "total_allocated",
