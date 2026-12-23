@@ -9,7 +9,7 @@ import {
 import { addPaymentComparisons } from "./watson";
 
 const rates: LiveRates = { usdcTransferUsd: 0.002, usdPerUnit: 1, asOf: "now" };
-const us: PayerContext = { currency: "USD", region: "US", methods: [] };
+const us: PayerContext = { currency: "USD", accountCurrency: "USD", region: "US", methods: [] };
 const vendor = (over: Partial<PayeeContext> = {}): PayeeContext => ({
   target: "Acme",
   amount: 1000,
@@ -57,7 +57,7 @@ test("assumed stablecoin acceptance is suggested, never recommended", () => {
 
 test("a method with a hidden exchange markup can't win on its known part", () => {
   const c = comparePaymentMethods(
-    { currency: "CHF", region: "CH", methods: [] },
+    { currency: "CHF", accountCurrency: "CHF", region: "CH", methods: [] },
     vendor({ region: "EEA", currency: "EUR", accepts: ["sepa", "card"] }),
     { ...rates, usdPerUnit: 1.15 }
   );
@@ -69,7 +69,7 @@ test("a method with a hidden exchange markup can't win on its known part", () =>
 
 test("fixed dollar fees are converted into the plan's currency", () => {
   const c = comparePaymentMethods(
-    { currency: "EUR", region: "EEA", methods: [] },
+    { currency: "EUR", accountCurrency: "EUR", region: "EEA", methods: [] },
     vendor({ region: "US", currency: "EUR", accepts: ["swift"] }),
     { ...rates, usdPerUnit: 1.25 }
   );
@@ -131,9 +131,29 @@ test("malformed model output and missing rates don't throw", async () => {
 
 test("USDC cost is only complete for a non-dollar payer who says it holds USDC", () => {
   const payee = vendor({ accepts: ["x402", "usdc_base", "card"] });
-  const chf: PayerContext = { currency: "CHF", region: "CH", methods: [] };
+  const chf: PayerContext = { currency: "CHF", accountCurrency: "CHF", region: "CH", methods: [] };
   const chfRates = { ...rates, usdPerUnit: 1.15 };
   assert.equal(comparePaymentMethods(chf, payee, chfRates).recommended_method, "card");
   const holds = comparePaymentMethods({ ...chf, methods: ["x402", "usdc_base", "card"] }, payee, chfRates);
   assert.equal(holds.recommended_method, "x402");
+});
+
+test("a CHF account paying a EUR invoice is charged for conversion", async () => {
+  const out = await addPaymentComparisons(
+    {
+      currency: "EUR",
+      payer_currency: "CHF",
+      payer_region: "CH",
+      payer_methods: [],
+      decisions: [
+        { target: "Hetzner", amount: 3000, vendor_region: "EEA", vendor_currency: "EUR", vendor_accepts: ["sepa", "card", "paypal"], acceptance_basis: "assumed" },
+      ],
+    },
+    async () => ({ ...rates, usdPerUnit: 1.15 })
+  );
+  const { payment } = (out.decisions as { payment: ReturnType<typeof comparePaymentMethods> }[])[0];
+  assert.equal(cost(payment, "paypal"), 120);
+  assert.equal(cost(payment, "card"), 90);
+  assert.equal(payment.options.find((o) => o.method === "sepa")?.cost_complete, false);
+  assert.match(payment.reason, /SEPA credit transfer would be cheaper if converting your CHF costs you less than 3\.00%/);
 });

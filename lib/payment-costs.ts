@@ -94,7 +94,10 @@ const METHOD_INFO: Record<
 };
 
 export type PayerContext = {
+  /** Currency the plan's amounts, and so every cost here, are in. */
   currency: string;
+  /** Currency the payer's money is in. Not always the plan's: a CHF account can owe a EUR invoice. */
+  accountCurrency: string;
   region: Region;
   /** Empty means the caller didn't say. */
   methods: PaymentMethod[];
@@ -169,16 +172,16 @@ function quoteMethod(
 ): RawQuote | string {
   const { amount } = payee;
   const usd = (value: number) => value / rates.usdPerUnit;
-  const converts = payer.currency !== payee.currency;
+  const converts = payer.accountCurrency !== payee.currency;
   const bothKnown = payer.region !== "unknown" && payee.region !== "unknown";
   const crossBorder = bothKnown && payer.region !== payee.region;
 
   // Getting USDC from another currency costs something we can't see, unless
   // the caller told us it already pays in USDC.
-  const hasUsdc = payer.currency === "USD" || payer.methods.includes(method);
+  const hasUsdc = payer.accountCurrency === "USD" || payer.methods.includes(method);
   const usdcNote = hasUsdc
     ? ""
-    : ` Excludes the cost of turning ${payer.currency} into USDC.`;
+    : ` Excludes the cost of turning ${payer.accountCurrency} into USDC.`;
 
   switch (method) {
     case "x402":
@@ -235,7 +238,7 @@ function quoteMethod(
       if (payer.region !== "US" || payee.region !== "US") {
         return "Needs US bank accounts on both sides.";
       }
-      if (payer.currency !== "USD" || payee.currency !== "USD") {
+      if (payer.accountCurrency !== "USD" || payee.currency !== "USD") {
         return "Only moves US dollars.";
       }
       return method === "ach"
@@ -311,7 +314,7 @@ export function comparePaymentMethods(
   if (payer.methods.length === 0) {
     assumptions.push(
       "You didn't say how you can pay, so every method is treated as open to you" +
-        (currency === "USD" ? ", including USDC you already hold." : ".")
+        (payer.accountCurrency === "USD" ? ", including USDC you already hold." : ".")
     );
   }
   if (payer.region === "unknown" || payee.region === "unknown") {
@@ -405,14 +408,14 @@ export function comparePaymentMethods(
   } else {
     reason = best.cost_complete
       ? `${best.label} costs you ${money(best.payer_cost, currency)} in fees. The alternatives also carry a conversion cost that isn't published.`
-      : `${best.label} has the lowest published fee, ${money(best.payer_cost, currency)}, but check what converting your ${currency} costs first.`;
+      : `${best.label} has the lowest published fee, ${money(best.payer_cost, currency)}, but check what converting your ${payer.accountCurrency} costs first.`;
   }
   // Tell the caller exactly when a method with a hidden cost would win.
   if (best.cost_complete) {
     for (const option of ranked) {
       const margin = best.payer_cost - option.payer_cost;
       if (option.cost_complete || margin < TIE) continue;
-      reason += ` ${option.label} would be cheaper if converting your ${currency} costs you less than ${((margin / payee.amount) * 100).toFixed(2)}%.`;
+      reason += ` ${option.label} would be cheaper if converting your ${payer.accountCurrency} costs you less than ${((margin / payee.amount) * 100).toFixed(2)}%.`;
     }
   }
   if (!best.reversible && ranked.some((option) => option.reversible)) {
