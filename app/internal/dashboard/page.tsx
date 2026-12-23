@@ -16,6 +16,10 @@ type WatsonDecisionRow = {
   category: string;
   target: string;
   amount_recommended: number;
+  currency: string | null;
+  payment_method: string | null;
+  payment_cost: number | null;
+  payment_cost_complete: boolean | null;
   status: string;
   created_at: string;
 };
@@ -90,7 +94,9 @@ async function getDashboardData() {
       .limit(50),
     supabase
       .from("watson_decisions")
-      .select("category, target, amount_recommended, status, created_at")
+      .select(
+        "category, target, amount_recommended, currency, payment_method, payment_cost, payment_cost_complete, status, created_at"
+      )
       .order("created_at", { ascending: false })
       .limit(20),
     supabase
@@ -115,6 +121,13 @@ async function getDashboardData() {
     recentWatsonDecisions: (recentWatsonDecisions.data ?? []) as WatsonDecisionRow[],
     recentTopups: (recentTopups.data ?? []) as TopupIntentRow[],
   };
+}
+
+function formatPaymentCost(row: WatsonDecisionRow): string {
+  const { payment_cost: cost } = row;
+  if (cost === null) return "—";
+  const amount = cost > 0 && cost < 0.01 ? "under 0.01" : cost.toFixed(2);
+  return `${amount} ${row.currency ?? "USD"}${row.payment_cost_complete ? "" : " + conversion"}`;
 }
 
 function isTestnetRow(createdAt: string): boolean {
@@ -231,6 +244,8 @@ export default async function InternalDashboardPage() {
                   <th className="py-2 pr-4 font-normal">Category</th>
                   <th className="py-2 pr-4 font-normal">Target</th>
                   <th className="py-2 pr-4 font-normal">Amount</th>
+                  <th className="py-2 pr-4 font-normal">Pay by</th>
+                  <th className="py-2 pr-4 font-normal">Payment fee</th>
                   <th className="py-2 pr-4 font-normal">Status</th>
                   <th className="py-2 pr-4 font-normal">Created</th>
                 </tr>
@@ -238,7 +253,7 @@ export default async function InternalDashboardPage() {
               <tbody>
                 {recentWatsonDecisions.length === 0 && (
                   <tr>
-                    <td className="py-3 text-sage" colSpan={5}>
+                    <td className="py-3 text-sage" colSpan={7}>
                       No Watson decisions yet.
                     </td>
                   </tr>
@@ -251,7 +266,11 @@ export default async function InternalDashboardPage() {
                     <td className="py-2 pr-4">{row.category}</td>
                     <td className="py-2 pr-4">{row.target}</td>
                     <td className="py-2 pr-4">
-                      ${row.amount_recommended.toFixed(2)}
+                      {row.amount_recommended.toFixed(2)} {row.currency ?? "USD"}
+                    </td>
+                    <td className="py-2 pr-4">{row.payment_method ?? "—"}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {formatPaymentCost(row)}
                     </td>
                     <td className="py-2 pr-4">{row.status}</td>
                     <td className="py-2 pr-4 whitespace-nowrap">

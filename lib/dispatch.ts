@@ -1,6 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ACCEPTANCE_BASES, PAYMENT_METHODS, REGIONS } from "./payment-costs";
-import { addPaymentComparisons } from "./watson";
+import {
+  addPaymentComparisons,
+  toDecisionRows,
+  type WatsonDecisionRow,
+} from "./watson";
 
 export const SYSTEM_PROMPT = `You are acdoyle's dispatcher. For every incoming query, pick the single best-fit
 specialist below and answer fully in that persona's voice, entirely within
@@ -292,12 +296,6 @@ export class DispatchConfigError extends Error {}
 /** Thrown when the model doesn't return usable structured output — callers should map this to a 502. */
 export class DispatchOutputError extends Error {}
 
-export type WatsonDecisionRow = {
-  category: string;
-  target: string;
-  amount_recommended: number;
-};
-
 export type Persona = "sherlock" | "watson" | "moriarty";
 
 export type DispatchOutcome = {
@@ -369,15 +367,7 @@ export async function runDispatch(query: string): Promise<DispatchOutcome> {
       execution_notice: WATSON_EXECUTION_NOTICE,
     };
 
-    if (Array.isArray(toolInput.decisions)) {
-      watsonDecisionRows = (
-        toolInput.decisions as Array<Record<string, unknown>>
-      ).map((decision) => ({
-        category: String(decision.category ?? ""),
-        target: String(decision.target ?? ""),
-        amount_recommended: Number(decision.amount) || 0,
-      }));
-    }
+    watsonDecisionRows = toDecisionRows(result);
   } else if (toolUseBlock.name === MORIARTY_TOOL.name) {
     result = { ...result, disclaimer: MORIARTY_DISCLAIMER };
   }

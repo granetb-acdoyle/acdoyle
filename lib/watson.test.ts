@@ -6,7 +6,7 @@ import {
   type PayeeContext,
   type PayerContext,
 } from "./payment-costs";
-import { addPaymentComparisons } from "./watson";
+import { addPaymentComparisons, toDecisionRows } from "./watson";
 
 const rates: LiveRates = { usdcTransferUsd: 0.002, usdPerUnit: 1, asOf: "now" };
 const us: PayerContext = { currency: "USD", accountCurrency: "USD", region: "US", methods: [] };
@@ -156,4 +156,17 @@ test("a CHF account paying a EUR invoice is charged for conversion", async () =>
   assert.equal(cost(payment, "card"), 90);
   assert.equal(payment.options.find((o) => o.method === "sepa")?.cost_complete, false);
   assert.match(payment.reason, /SEPA credit transfer would be cheaper if converting your CHF costs you less than 3\.00%/);
+});
+
+test("ledger rows carry the recommendation, and nulls when there is none", async () => {
+  const decision = { category: "Design", target: "Freelancer", amount: 800, vendor_region: "EEA", vendor_currency: "USD", vendor_accepts: ["usdc_base", "card"], acceptance_basis: "stated" };
+  const plan = { currency: "USD", payer_region: "US", payer_methods: [], decisions: [decision] };
+  assert.deepEqual(toDecisionRows(await addPaymentComparisons(plan, async () => rates)), [
+    { category: "Design", target: "Freelancer", amount_recommended: 800, currency: "USD", payment_method: "usdc_base", payment_cost: 0.002, payment_cost_complete: true, payment_saving_vs_next_best: 23.998 },
+  ]);
+  const [row] = toDecisionRows(await addPaymentComparisons(plan, async () => null));
+  assert.equal(row.amount_recommended, 800);
+  assert.equal(row.payment_method, null);
+  assert.equal(row.payment_cost, null);
+  assert.deepEqual(toDecisionRows({ decisions: "x" }), []);
 });
