@@ -8,11 +8,24 @@ import {
   unavailable,
   type LiveRates,
   type PayerContext,
+  type PaymentComparison,
   type PaymentMethod,
 } from "./payment-costs";
 import { withoutPaymentTalk } from "./payment-text";
 
 type Json = Record<string, unknown>;
+
+/** One row of the watson_decisions ledger, minus the API key. */
+export type WatsonDecisionRow = {
+  category: string;
+  target: string;
+  amount_recommended: number;
+  currency: string;
+  payment_method: PaymentMethod | null;
+  payment_cost: number | null;
+  payment_cost_complete: boolean | null;
+  payment_saving_vs_next_best: number | null;
+};
 
 function oneOf<T extends string>(values: readonly T[], value: unknown, fallback: T): T {
   return values.includes(value as T) ? (value as T) : fallback;
@@ -98,4 +111,23 @@ export async function addPaymentComparisons(
       live_rates_at: rates?.asOf ?? null,
     },
   };
+}
+
+/** Ledger rows for a plan that addPaymentComparisons has already processed. */
+export function toDecisionRows(plan: Json): WatsonDecisionRow[] {
+  const decisions = Array.isArray(plan.decisions) ? (plan.decisions as Json[]) : [];
+  return decisions.map((decision) => {
+    const payment = decision.payment as PaymentComparison;
+    const best = payment.options[0];
+    return {
+      category: String(decision.category ?? ""),
+      target: String(decision.target ?? ""),
+      amount_recommended: Number(decision.amount) || 0,
+      currency: payment.currency,
+      payment_method: payment.recommended_method,
+      payment_cost: best?.payer_cost ?? null,
+      payment_cost_complete: best?.cost_complete ?? null,
+      payment_saving_vs_next_best: payment.saving_vs_next_best,
+    };
+  });
 }
