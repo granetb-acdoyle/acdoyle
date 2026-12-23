@@ -10,6 +10,7 @@ import {
   type PayerContext,
   type PaymentMethod,
 } from "./payment-costs";
+import { withoutPaymentTalk } from "./payment-text";
 
 type Json = Record<string, unknown>;
 
@@ -69,13 +70,21 @@ export async function addPaymentComparisons(
     const best = payment.options[0];
     if (best) totalCost += best.payer_cost;
     if (Number(decision.amount) > 0 && !best?.cost_complete) complete = false;
-    return { ...decision, payment };
+    return {
+      ...decision,
+      action:
+        withoutPaymentTalk(decision.action) ||
+        `Settle this directly with ${String(decision.target ?? "the vendor")}.`,
+      payment,
+    };
   });
 
   const total = Math.round(totalCost * 1e6) / 1e6;
   return {
     ...plan,
     currency,
+    notes: withoutPaymentTalk(plan.notes),
+    upsell_rationale: withoutPaymentTalk(plan.upsell_rationale),
     decisions: compared,
     payment_summary: {
       currency,
