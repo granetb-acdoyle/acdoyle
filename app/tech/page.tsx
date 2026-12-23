@@ -57,7 +57,7 @@ export default function TechPage() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-parchment/90">
               Numbers and disclaimers never come from the model:
-              Watson&apos;s commission, Moriarty&apos;s disclaimer, and
+              Watson&apos;s payment costs and commission, Moriarty&apos;s disclaimer, and
               upsell pricing are all computed server-side and spliced into
               the response afterward. Every persona is instructed to assume
               and proceed on anything unstated rather than ask a follow-up

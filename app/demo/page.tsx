@@ -11,15 +11,31 @@ type SherlockResult = {
   caveats: string;
 };
 
+type PaymentOption = {
+  method: string;
+  label: string;
+  payer_cost: number;
+  cost_complete: boolean;
+};
+
 type WatsonDecision = {
   category: string;
   target: string;
   amount: number;
   action: string;
+  payment: {
+    currency: string;
+    reason: string;
+    instruction: string | null;
+    options: PaymentOption[];
+    assumptions: string[];
+  };
 };
 
 type WatsonResult = {
   budget_summary: string;
+  currency: string;
+  payment_summary: { total_payer_cost: number; cost_complete: boolean };
   decisions: WatsonDecision[];
   total_allocated: number;
   unallocated_remainder: number;
@@ -38,6 +54,12 @@ type MoriartyResult = {
 };
 
 type CurationResult = SherlockResult | WatsonResult | MoriartyResult;
+
+function formatFee(option: { payer_cost: number; cost_complete: boolean }, currency: string) {
+  const { payer_cost: cost } = option;
+  const amount = cost > 0 && cost < 0.01 ? "under 0.01" : cost.toFixed(2);
+  return `${amount} ${currency}${option.cost_complete ? "" : " plus an unpublished conversion cost"}`;
+}
 
 function isWatsonResult(result: CurationResult): result is WatsonResult {
   return "decisions" in result;
@@ -171,34 +193,68 @@ export default function Home() {
                     {decision.target}
                   </p>
                   <p>
-                    <span className="text-sage">Amount: </span>$
-                    {decision.amount}
+                    <span className="text-sage">Amount: </span>
+                    {decision.amount} {result.currency}
                   </p>
                   <p>
                     <span className="text-sage">Action: </span>
                     {decision.action}
                   </p>
+                  <p>
+                    <span className="text-sage">How to pay: </span>
+                    {decision.payment.reason}{" "}
+                    {decision.payment.instruction}
+                  </p>
+                  {decision.payment.options.length > 0 && (
+                    <ul className="mt-1 border-l border-sage/20 pl-4">
+                      {decision.payment.options.map((option, rank) => (
+                        <li
+                          key={option.method}
+                          className={rank === 0 ? "text-brass" : undefined}
+                        >
+                          {option.label}:{" "}
+                          {formatFee(option, decision.payment.currency)} in fees
+                          {rank === 0 && " (recommended)"}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {decision.payment.assumptions.map((assumption) => (
+                    <p key={assumption} className="text-sage">
+                      {assumption}
+                    </p>
+                  ))}
                 </div>
               ))}
             </div>
 
             <div className="mt-8 flex flex-col gap-0.5 text-sm leading-relaxed text-parchment/90">
               <p>
-                <span className="text-sage">Total allocated: </span>$
-                {result.total_allocated}
+                <span className="text-sage">Total allocated: </span>
+                {result.total_allocated} {result.currency}
               </p>
               <p>
-                <span className="text-sage">Unallocated remainder: </span>$
-                {result.unallocated_remainder}
+                <span className="text-sage">Payment fees on top: </span>
+                {formatFee(
+                  {
+                    payer_cost: result.payment_summary.total_payer_cost,
+                    cost_complete: result.payment_summary.cost_complete,
+                  },
+                  result.currency
+                )}
+              </p>
+              <p>
+                <span className="text-sage">Unallocated remainder: </span>
+                {result.unallocated_remainder} {result.currency}
               </p>
               <p>
                 <span className="text-sage">
                   Illustrative commission, not charged ({(result.commission_rate * 100).toFixed(0)}%):{" "}
                 </span>
-                ${result.commission_amount.toFixed(2)}
+                {result.commission_amount.toFixed(2)} {result.currency}
               </p>
               <p>
-                <span className="text-sage">Theoretical: </span>
+                <span className="text-sage">Good to know: </span>
                 {result.execution_notice}
               </p>
               {result.notes && (
