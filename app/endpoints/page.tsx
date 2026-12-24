@@ -1,5 +1,10 @@
-import Nav from "@/components/Nav";
-import { LedgerIcon } from "@/components/icons";
+import type { Metadata } from "next";
+import PageShell from "@/components/PageShell";
+
+export const metadata: Metadata = {
+  title: "Endpoints",
+  description: "Every address an agent can call.",
+};
 
 type Row = { label: string; value: string; href?: string };
 
@@ -123,15 +128,11 @@ function GroupSection({ group }: { group: (typeof GROUPS)[number] }) {
 
 export default function EndpointsPage() {
   return (
-    <div className="flex flex-1 flex-col bg-ink-gradient">
-      <Nav />
-      <main className="mx-auto w-full max-w-5xl px-8 py-16 sm:px-16 sm:py-24">
-        <div className="flex items-center gap-3">
-          <LedgerIcon className="h-9 w-9 text-brass" />
-          <h1 className="font-serif text-4xl leading-tight text-parchment sm:text-5xl">
+    <PageShell>
+      <main className="sheet">
+        <h1 className="font-serif text-4xl leading-tight text-parchment sm:text-5xl">
             Endpoints
           </h1>
-        </div>
         <p className="mt-6 max-w-prose text-xl leading-relaxed text-parchment/90">
           Every calling point, catalogued.
         </p>
@@ -180,6 +181,6 @@ export default function EndpointsPage() {
           <GroupSection group={GROUPS[GROUPS.length - 1]} />
         </div>
       </main>
-    </div>
+    </PageShell>
   );
 }

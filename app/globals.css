@@ -1,48 +1,384 @@
 @import "tailwindcss";
 
 @theme {
+  --color-wall: #37554b;
   --color-ink: #14231f;
   --color-ink-deep: #0e1815;
-  --color-parchment: #e8e2d3;
-  --color-brass: #b9975b;
-  --color-sage: #8a9b93;
+  --color-parchment: #ece6d8;
+  --color-brass: #d2ae6d;
+  --color-sage: #aebdb6;
 }
 
 @theme inline {
   --font-sans: var(--font-plex-sans);
-  --font-serif: var(--font-fraunces);
+  --font-serif: var(--font-old-standard);
 }
 
 body {
-  background: var(--color-ink);
+  background: var(--color-wall);
   color: var(--color-parchment);
 }
 
-/**
- * The gradient itself was always correctly wired (present in compiled CSS,
- * applied via computed styles, no stray `bg-ink` overriding it) — the
- * visible bug was that a plain background-image on a per-page wrapper div
- * sizes itself to that div's own box, i.e. the full scrollable content
- * height, not the viewport. On any page taller than one screen, the fold
- * only shows a small, diluted slice of the ink -> ink-deep range, so it
- * read as flat. `background-attachment: fixed` pins the gradient to the
- * viewport instead, so the full (still subtle, still two-color) transition
- * is always fully visible on screen regardless of page length or scroll.
- */
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+/* Internal dashboard only: the public pages sit on the wallpaper. */
 .bg-ink-gradient {
   background: linear-gradient(160deg, var(--color-ink) 0%, var(--color-ink-deep) 100%);
   background-attachment: fixed;
 }
 
+@layer components {
+  .panel {
+    border: 1px solid color-mix(in srgb, var(--color-brass) 40%, transparent);
+    background: var(--color-ink);
+    padding: 1.75rem;
+  }
+  @media (min-width: 40rem) {
+    .panel {
+      padding: 2.75rem;
+    }
+  }
+  .panel-link {
+    padding: 1.75rem;
+    transition: background-color 0.2s;
+  }
+  .panel-link:hover {
+    background: var(--color-ink-deep);
+    border-color: var(--color-brass);
+  }
+
+  /* Full-page panel for the text-heavy pages. */
+  .sheet {
+    width: min(64rem, 100% - 2rem);
+    margin: 2.5rem auto;
+    border: 1px solid color-mix(in srgb, var(--color-brass) 40%, transparent);
+    background: var(--color-ink);
+    padding: 2.5rem 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    .sheet {
+      margin: 4rem auto;
+      padding: 4rem;
+    }
+  }
+
+  .button-primary,
+  .button-secondary {
+    display: inline-block;
+    border: 1px solid var(--color-brass);
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .button-primary {
+    background: var(--color-brass);
+    color: var(--color-ink-deep);
+  }
+  .button-primary:hover:not(:disabled) {
+    border-color: var(--color-parchment);
+    background: var(--color-parchment);
+  }
+  .button-primary:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .button-secondary {
+    background: var(--color-ink);
+    color: var(--color-parchment);
+  }
+  .button-secondary:hover {
+    background: var(--color-ink-deep);
+    color: var(--color-brass);
+  }
+}
+
+/* Wallpaper ---------------------------------------------------------------- */
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-wall);
+}
+
+/* Each row is one 600px repeat wider than the window and slides by exactly
+   that much, so the loop has no visible seam. */
+.wallpaper-row {
+  width: calc(100% + 600px);
+  height: 96px;
+  background-repeat: repeat-x;
+  animation: wallpaper-drift 70s linear infinite;
+}
+.wallpaper-row:nth-child(even) {
+  animation-direction: reverse;
+}
+[data-wallpaper-paused] .wallpaper-row {
+  animation-play-state: paused;
+}
+
+@keyframes wallpaper-drift {
+  to {
+    transform: translateX(-600px);
+  }
+}
+
+/* Wordmark ----------------------------------------------------------------- */
+
+.struck {
+  position: relative;
+  display: inline-block;
+  color: color-mix(in srgb, var(--color-parchment) 72%, transparent);
+}
+.struck::after {
+  content: "";
+  position: absolute;
+  left: -0.08em;
+  right: -0.08em;
+  top: 56%;
+  height: max(2px, 0.065em);
+  background: var(--color-brass);
+  transform: rotate(-3deg);
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1rem, 5.1vw, 4.1rem);
+  line-height: 1.12;
+  /* Clears the wallpaper just around the letters. */
+  text-shadow: 0 0 0.12em var(--color-wall), 0 0 0.12em var(--color-wall);
+}
+.wordmark-grid {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 0.36em;
+  justify-items: center;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.wordmark-new:nth-of-type(3) {
+  grid-column: 1;
+}
+.wordmark-doyle {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: end;
+  font-size: 2.62em;
+  line-height: 0.79;
+  transform: translateY(0.02em);
+}
+.wordmark .struck::after {
+  transform-origin: left;
+  animation: strike 0.5s 0.5s ease-out backwards;
+}
+.wordmark .struck-late::after {
+  animation-delay: 0.9s;
+}
+
+@keyframes strike {
+  from {
+    transform: rotate(-3deg) scaleX(0);
+  }
+}
+
+/* Books -------------------------------------------------------------------- */
+
+.cloth-sherlock {
+  --cloth: #6a4021;
+  --cloth-dark: #4c2c15;
+}
+.cloth-watson {
+  --cloth: #223a5a;
+  --cloth-dark: #162840;
+}
+.cloth-moriarty {
+  --cloth: #651f29;
+  --cloth-dark: #47131b;
+}
+
+/* --w and --h are the size of one page. Closed, the book is one page wide;
+   open, it doubles, and the cover swings over to become the other page. */
+.book {
+  --w: min(19rem, calc(100vw - 4rem));
+  --h: 17rem;
+  --hinge: rotateX(180deg);
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  perspective: 110rem;
+  filter: drop-shadow(0 1rem 1.1rem rgb(6 14 11 / 0.45));
+  transition: width 0.8s ease-in-out, height 0.8s ease-in-out;
+}
+.book[data-open="true"] {
+  height: calc(var(--h) * 2);
+}
+.book-block {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+}
+.book-page,
+.book-front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.book-page {
+  border: 0.5rem solid var(--cloth);
+  background: #f1ead9;
+  color: #221d15;
+  padding: 1.25rem 1.5rem;
+}
+.book-page-right {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.book-page-left h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--cloth);
+}
+.book-page-left p {
+  margin-top: 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-style: italic;
+  line-height: 1.25;
+}
+.book-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: top;
+  transform-style: preserve-3d;
+  transition: transform 0.8s ease-in-out;
+}
+.book[data-open="true"] .book-cover {
+  transform: var(--hinge);
+}
+.book-front,
+.book-page-left {
+  backface-visibility: hidden;
+}
+.book-page-left {
+  transform: var(--hinge);
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
+.book-page-right {
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
+.book[data-open="true"] .book-page {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.book-front {
+  background: linear-gradient(
+    to right,
+    var(--cloth-dark) 0 1.6rem,
+    rgb(0 0 0 / 0.35) 1.6rem 1.75rem,
+    var(--cloth) 1.75rem
+  );
+  padding: 0.9rem 0.9rem 0.9rem 2.65rem;
+  color: var(--color-brass);
+  box-shadow: 0.35rem 0.35rem 0 -1px #d9cfb8, 0.35rem 0.35rem 0 0 #b3a88e,
+    0.6rem 0.6rem 0 0 var(--cloth-dark);
+}
+.book-frame {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid currentColor;
+  outline: 3px solid currentColor;
+  outline-offset: 0.2rem;
+}
+.book-title {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.book-hint {
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.book-page .book-hint {
+  margin-top: 1rem;
+  color: var(--cloth);
+}
+.book-button {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.book:has(.book-button:hover)[data-open="false"] .book-cover {
+  transform: rotateX(9deg);
+}
+
+@media (min-width: 48rem) {
+  .book {
+    --w: 21.5rem;
+    --h: 21rem;
+    --hinge: rotateY(-180deg);
+  }
+  .book[data-open="true"] {
+    width: calc(var(--w) * 2);
+    height: var(--h);
+  }
+  .book-cover {
+    transform-origin: left;
+  }
+  .book:has(.book-button:hover)[data-open="false"] .book-cover {
+    transform: rotateY(-14deg);
+  }
+  .book-page {
+    padding: 2rem 2.25rem;
+  }
+  .book-page-left {
+    border-right-width: 0;
+    background: linear-gradient(to left, #d5cab0, #f1ead9 2.5rem);
+  }
+  .book-page-right {
+    border-left-width: 0;
+    background: linear-gradient(to right, #d5cab0, #f1ead9 2.5rem);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+
 @keyframes fade-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
-
 .animate-fade-in {
   animation: fade-in 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-row,
+  .wordmark .struck::after,
+  .animate-fade-in {
+    animation: none;
+  }
+  .book,
+  .book-cover {
+    transition: none;
+  }
 }

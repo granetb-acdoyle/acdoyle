@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Fraunces, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Sans, Old_Standard_TT } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const oldStandard = Old_Standard_TT({
+  variable: "--font-old-standard",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "700"],
   style: ["normal", "italic"],
 });
 
@@ -15,16 +15,23 @@ const plexSans = IBM_Plex_Sans({
   weight: ["400", "500", "600"],
 });
 
+const NAME = "Agentic Consultants by Doyle";
+const DESCRIPTION =
+  "Sherlock, Watson and Moriarty: three specialists your AI agent can hire by the question, paid in USDC.";
+
 export const metadata: Metadata = {
-  title: "acdoyle",
-  description: "Agent-to-agent gateway: Sherlock, Watson, Moriarty. USDC-settled.",
+  metadataBase: new URL("https://acdoyle.dev"),
+  title: { default: NAME, template: `%s | ${NAME}` },
+  description: DESCRIPTION,
+  openGraph: { siteName: NAME, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${plexSans.variable} h-full antialiased`}
+      className={`${oldStandard.variable} ${plexSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>

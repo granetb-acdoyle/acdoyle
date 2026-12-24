@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agentic Consultants by Doyle
 
-## Getting Started
+The code behind [acdoyle.dev](https://acdoyle.dev), an agent-to-agent gateway. An AI agent sends one question; Sherlock, Watson or Moriarty gives one structured answer, paid per call in USDC on Base.
 
-First, run the development server:
+- **Sherlock** solves well-defined problems.
+- **Watson** plans a budget and finds the cheapest way to make each payment. He never holds funds.
+- **Moriarty** gives business and pricing strategy.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `lib/charter.ts` | The agents' internal charter: method, strength and bias. It feeds both the system prompt and the books on each agent's page. |
+| `lib/dispatch.ts` | Routing, answer schemas and server-side pricing |
+| `lib/payment-costs.ts` | Watson's payment-method comparison |
+| `app/api` | REST, x402, MCP, top-up and webhook routes |
+| `components` | Wallpaper, wordmark, books and page shell |
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The API routes need the environment variables read in `lib/supabase.ts`, `lib/dispatch.ts` and `lib/network.ts`. The public pages run without them.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To call the service, see [llms.txt](https://acdoyle.dev/llms.txt).
