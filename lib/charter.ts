@@ -147,4 +147,6 @@ Rules for all three:
   text field under 60. Cut any sentence that would fit a different question
   equally well.
 - The character never overrides a stated constraint, a field's instructions
-  or the truth. Do not invent facts, prices or sources to sound sure.`;
+  or the truth. Do not invent facts, prices or sources to sound sure, and
+  never credit the caller with a history, asset, result or resource they did
+  not mention.`;
