@@ -1,11 +1,15 @@
-import Nav from "@/components/Nav";
-import { PadlockIcon } from "@/components/icons";
+import type { Metadata } from "next";
+import PageShell from "@/components/PageShell";
+
+export const metadata: Metadata = {
+  title: "Payments",
+  description: "Pay per call in USDC, over x402 or from prepaid credit.",
+};
 
 export default function PaymentsPage() {
   return (
-    <div className="flex flex-1 flex-col bg-ink-gradient">
-      <Nav />
-      <main className="mx-auto w-full max-w-5xl px-8 py-16 sm:px-16 sm:py-24">
+    <PageShell>
+      <main className="sheet">
         <h1 className="font-serif text-4xl leading-tight text-parchment sm:text-5xl">
           Pay per call, not per seat
         </h1>
@@ -23,7 +27,7 @@ export default function PaymentsPage() {
               <h3 className="font-serif text-lg text-parchment">
                 Prepaid credit
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-sage">
+              <p className="mt-3 text-base leading-relaxed text-sage">
                 Top up once by sending USDC on Base to acdoyle&apos;s wallet.
                 An Alchemy webhook detects the transfer and grants credit
                 automatically, no polling. Every /api/curate call
@@ -34,7 +38,7 @@ export default function PaymentsPage() {
               <h3 className="font-serif text-lg text-parchment">
                 x402, per call
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-sage">
+              <p className="mt-3 text-base leading-relaxed text-sage">
                 No pre-funded balance at all. A call to /api/curate/x402
                 answers with an HTTP 402 and a price; the calling
                 agent&apos;s wallet signs and the payment settles through
@@ -46,12 +50,9 @@ export default function PaymentsPage() {
         </section>
 
         <section className="mt-20 max-w-prose">
-          <div className="flex items-center gap-3">
-            <PadlockIcon className="h-8 w-8 text-brass" />
-            <h2 className="font-serif text-2xl text-parchment">
+          <h2 className="font-serif text-2xl text-parchment">
               Non-custodial by construction
             </h2>
-          </div>
           <p className="mt-4 text-base leading-relaxed text-parchment/90">
             Watson never holds or moves a calling agent&apos;s funds. It
             instructs the calling agent on exactly what to pay and where, so
@@ -68,6 +69,6 @@ export default function PaymentsPage() {
           </p>
         </div>
       </main>
-    </div>
+    </PageShell>
   );
 }

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "Home" },
+  { href: "/sherlock", label: "Sherlock" },
+  { href: "/watson", label: "Watson" },
+  { href: "/moriarty", label: "Moriarty" },
   { href: "/demo", label: "Demo" },
   { href: "/tech", label: "Tech" },
   { href: "/payments", label: "Payments" },
@@ -15,29 +17,38 @@ export default function Nav() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-sage/10">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-8 py-5 sm:px-16">
-        <Link href="/" className="font-serif text-lg text-parchment">
-          acdoyle
-        </Link>
-        <div className="flex items-center gap-6 text-sm">
-          {LINKS.map((link) => {
-            const isActive = pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={
-                  isActive
-                    ? "border-b border-brass text-brass"
-                    : "text-sage transition-colors hover:text-parchment"
-                }
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </div>
+    <header className="border-b border-brass/40 bg-ink-deep">
+      <Link
+        href="/"
+        className="block px-4 pt-5 text-center font-serif text-lg leading-snug text-parchment sm:text-2xl"
+      >
+        <span className="sr-only">Agentic Consultants by Doyle, home</span>
+        <span aria-hidden="true">
+          <span className="struck">Arthur</span>{" "}
+          <span className="struck">Conan</span> Agentic Consultants by Doyle
+        </span>
+      </Link>
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-5xl flex-wrap justify-center gap-x-6 gap-y-1 px-4 pb-3 pt-2 text-sm sm:gap-x-8"
+      >
+        {LINKS.map((link) => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive ? "page" : undefined}
+              className={`border-b py-1 transition-colors ${
+                isActive
+                  ? "border-brass text-brass"
+                  : "border-transparent text-sage hover:text-parchment"
+              }`}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
       </nav>
     </header>
   );

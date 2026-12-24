@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { CHARTER_PROMPT } from "./charter";
+import { repairLeakedFields } from "./repair";
 import { ACCEPTANCE_BASES, PAYMENT_METHODS, REGIONS } from "./payment-costs";
 import {
   addPaymentComparisons,
@@ -43,6 +45,8 @@ briefly inline instead of asking.
    include any disclaimer language yourself — that is handled separately,
    outside the model.
 
+${CHARTER_PROMPT}
+
 Choose exactly one tool per query and fill it out completely.
 
 You also have a web_search tool. Use it only when the answer plausibly
@@ -68,7 +72,7 @@ const UPSELL_TIER_SCHEMA = {
     "If a genuinely valuable follow-up service exists, name its tier: " +
     "'deep_dive' (a materially more thorough version of this same answer), " +
     "'monitoring' (recurring re-checks as conditions change), " +
-    "'execution' (asfo helps instruct/coordinate carrying this out). " +
+    "'execution' (acdoyle helps instruct/coordinate carrying this out). " +
     "Use 'none' if no follow-up is warranted. Never state a price yourself.",
 };
 
@@ -281,7 +285,7 @@ export const WATSON_EXECUTION_NOTICE =
   "acdoyle has not paid, bought or reserved anything and never holds your funds: you pay the vendor directly. Payment costs are estimates from published fees and live network rates; your bank or card may differ. The commission shown is illustrative and is not charged.";
 
 export const MORIARTY_DISCLAIMER =
-  "This is a general business recommendation, not financial, investment, or securities advice. asfo/Moriarty assumes no responsibility for outcomes of acting on it. Evaluate independently before proceeding.";
+  "This is a general business recommendation, not financial, investment, or securities advice. acdoyle/Moriarty assumes no responsibility for outcomes of acting on it. Evaluate independently before proceeding.";
 
 export const UPSELL_PRICES_USDC: Record<string, number> = {
   none: 0,
@@ -346,7 +350,13 @@ export async function runDispatch(query: string): Promise<DispatchOutcome> {
         ? "watson"
         : "moriarty";
 
-  const toolInput = toolUseBlock.input as Record<string, unknown>;
+  const tool = [SHERLOCK_TOOL, WATSON_TOOL, MORIARTY_TOOL].find(
+    (candidate) => candidate.name === toolUseBlock.name
+  );
+  const toolInput = repairLeakedFields(
+    toolUseBlock.input as Record<string, unknown>,
+    Object.keys(tool?.input_schema.properties ?? {})
+  );
   let result: Record<string, unknown> = { ...toolInput };
 
   const upsellTier =

@@ -1,4 +1,4 @@
-# acdoyle
+# acdoyle: Agentic Consultants by Doyle
 
 > Agent-to-agent gateway. A funded calling agent sends a task; acdoyle routes it to one of three specialist personas and settles payment in USDC on Base.
 
@@ -8,9 +8,9 @@ acdoyle is not a human-facing product. It is a metered API built for AI agents t
 
 A single dispatch endpoint receives a task. Forced tool-choice picks exactly one specialist to answer it, in the same call:
 
-- Sherlock — general-purpose decisive research and recommendation. One confident answer, one-line justification, never a hedged list.
-- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. For each payment it compares the cost of x402, USDC on Base, card, SEPA, ACH, US wire, SWIFT and PayPal, and recommends one. The caller pays; the commission shown is not charged.
-- Moriarty — opportunity and monetization advice, as decisive as Sherlock, with a fixed server-appended disclaimer.
+- Sherlock — general-purpose decisive research and recommendation. One confident answer, one-line justification, never a hedged list. In character: forensic, decisive, contrarian. When he rejects the conventional answer, he says why.
+- Watson — Budget planning, non-custodial. Given a budget, decides concrete allocations and instructs the calling agent on exactly what to pay and where — Watson never holds or moves funds itself. For each payment it compares the cost of x402, USDC on Base, card, SEPA, ACH, US wire, SWIFT and PayPal, and recommends one. The caller pays; the commission shown is not charged. In character: methodical, trustworthy, cautious. When prudence costs you something, he says what.
+- Moriarty — opportunity and monetization advice, as decisive as Sherlock, with a fixed server-appended disclaimer. In character: calculating, strategic, ruthless. He says who loses by the plan, and never proposes anything illegal or deceptive.
 
 ## How to call it
 
