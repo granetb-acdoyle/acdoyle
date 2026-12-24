@@ -100,11 +100,13 @@ export const SHERLOCK_TOOL: Anthropic.Tool = {
       },
       rationale: {
         type: "string",
-        description: "Why this is the right recommendation for this specific problem.",
+        description:
+          "Why this is right for this specific problem: the detail it turns on, then the conventional answer and why it loses here (or why it wins).",
       },
       caveats: {
         type: "string",
-        description: "Important caveats or limitations to be aware of.",
+        description:
+          "The specific evidence that would overturn this recommendation, and any assumption it rests on.",
       },
       upsell_tier: UPSELL_TIER_SCHEMA,
       upsell_rationale: UPSELL_RATIONALE_SCHEMA,
@@ -211,7 +213,11 @@ export const WATSON_TOOL: Anthropic.Tool = {
       },
       total_allocated: { type: "number" },
       unallocated_remainder: { type: "number" },
-      notes: { type: "string" },
+      notes: {
+        type: "string",
+        description:
+          "What you assumed or could not confirm, then the bolder choice you turned down and what it would have saved or bought. Do not restate subtotals: they are in the decisions.",
+      },
       upsell_tier: UPSELL_TIER_SCHEMA,
       upsell_rationale: UPSELL_RATIONALE_SCHEMA,
     },
@@ -240,8 +246,16 @@ export const MORIARTY_TOOL: Anthropic.Tool = {
     type: "object",
     properties: {
       opportunity_summary: { type: "string" },
-      recommendation: { type: "string" },
-      rationale: { type: "string" },
+      recommendation: {
+        type: "string",
+        description:
+          "One plan, starting with the first move. Include the price to charge.",
+      },
+      rationale: {
+        type: "string",
+        description:
+          "The arithmetic first: price x quantity x frequency = yearly revenue, with every figure the caller did not give marked as an assumption. Then what the first move unlocks. End with one sentence naming who loses by this plan or what goodwill it spends.",
+      },
       risk_level: {
         type: "string",
         enum: ["low", "medium", "high"],
