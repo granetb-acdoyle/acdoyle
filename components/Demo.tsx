@@ -10,6 +10,7 @@ type SherlockResult = {
   problem_summary: string;
   recommendation: string;
   rationale: string;
+  conventional_answer?: string;
   caveats: string;
 };
 
@@ -42,6 +43,7 @@ type WatsonResult = {
   total_allocated: number;
   unallocated_remainder: number;
   notes: string;
+  bolder_option?: string;
   commission_rate: number;
   commission_amount: number;
   execution_notice: string;
@@ -51,6 +53,7 @@ type MoriartyResult = {
   opportunity_summary: string;
   recommendation: string;
   rationale: string;
+  who_loses?: string;
   risk_level?: "low" | "medium" | "high";
   disclaimer: string;
 };
@@ -230,6 +233,13 @@ export default function Demo({ agent }: { agent?: string }) {
               </p>
             </div>
 
+            {result.conventional_answer && (
+              <p className="mt-6 text-base leading-relaxed text-parchment/90">
+                <span className="text-sage">The conventional answer: </span>
+                {result.conventional_answer}
+              </p>
+            )}
+
             {result.caveats && (
               <>
                 <div className="mt-12 h-px bg-sage/20" />
@@ -326,6 +336,12 @@ export default function Demo({ agent }: { agent?: string }) {
                 <span className="text-sage">Good to know: </span>
                 {result.execution_notice}
               </p>
+              {result.bolder_option && (
+                <p>
+                  <span className="text-sage">The bolder option: </span>
+                  {result.bolder_option}
+                </p>
+              )}
               {result.notes && (
                 <p>
                   <span className="text-sage">Notes: </span>
@@ -342,22 +358,24 @@ export default function Demo({ agent }: { agent?: string }) {
               {result.opportunity_summary}
             </p>
 
-            <div className="mt-6 flex flex-col gap-0.5 text-base leading-relaxed text-parchment/90">
-              <p>
-                <span className="text-sage">Recommendation: </span>
-                {result.recommendation}
+            <h2 className="mt-6 font-serif text-2xl leading-snug text-parchment sm:text-3xl">
+              {result.recommendation}
+            </h2>
+            <p className="mt-6 text-lg leading-relaxed text-parchment/90">
+              {result.rationale}
+            </p>
+            {result.who_loses && (
+              <p className="mt-6 leading-relaxed text-parchment/90">
+                <span className="text-sage">Who loses: </span>
+                {result.who_loses}
               </p>
-              <p>
-                <span className="text-sage">Rationale: </span>
-                {result.rationale}
+            )}
+            {result.risk_level && (
+              <p className="mt-2 leading-relaxed text-parchment/90">
+                <span className="text-sage">Risk level: </span>
+                {result.risk_level}
               </p>
-              {result.risk_level && (
-                <p>
-                  <span className="text-sage">Risk level: </span>
-                  {result.risk_level}
-                </p>
-              )}
-            </div>
+            )}
 
             <p className="mt-8 text-xs leading-relaxed text-sage">
               {result.disclaimer}

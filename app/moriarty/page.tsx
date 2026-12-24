@@ -15,7 +15,7 @@ export default function MoriartyPage() {
     >
       <p>
         Every answer has the same shape: the opportunity, one recommendation,
-        the rationale and a risk level of low, medium or high.
+        the rationale, who loses by it, and a risk level of low, medium or high.
       </p>
       <p>
         A fixed disclaimer is added to every response by the server, never
