@@ -101,7 +101,12 @@ export const SHERLOCK_TOOL: Anthropic.Tool = {
       rationale: {
         type: "string",
         description:
-          "Why this is right for this specific problem: the detail it turns on, then the conventional answer and why it loses here (or why it wins).",
+          "Why this is right for this specific problem: start from the detail it turns on.",
+      },
+      conventional_answer: {
+        type: "string",
+        description:
+          "One or two sentences: what most advisers would say here, and the specific reason it loses, or why it wins if you are recommending it.",
       },
       caveats: {
         type: "string",
@@ -115,6 +120,7 @@ export const SHERLOCK_TOOL: Anthropic.Tool = {
       "problem_summary",
       "recommendation",
       "rationale",
+      "conventional_answer",
       "caveats",
       "upsell_tier",
       "upsell_rationale",
@@ -216,7 +222,12 @@ export const WATSON_TOOL: Anthropic.Tool = {
       notes: {
         type: "string",
         description:
-          "What you assumed or could not confirm, then the bolder choice you turned down and what it would have saved or bought. Do not restate subtotals: they are in the decisions.",
+          "What you assumed or could not confirm. Do not restate subtotals: they are in the decisions.",
+      },
+      bolder_option: {
+        type: "string",
+        description:
+          "One or two sentences: the bolder choice you turned down, roughly what it would have saved or bought, and why you held back.",
       },
       upsell_tier: UPSELL_TIER_SCHEMA,
       upsell_rationale: UPSELL_RATIONALE_SCHEMA,
@@ -231,6 +242,7 @@ export const WATSON_TOOL: Anthropic.Tool = {
       "total_allocated",
       "unallocated_remainder",
       "notes",
+      "bolder_option",
       "upsell_tier",
       "upsell_rationale",
     ],
@@ -254,7 +266,12 @@ export const MORIARTY_TOOL: Anthropic.Tool = {
       rationale: {
         type: "string",
         description:
-          "The arithmetic first: price x quantity x frequency = yearly revenue, with every figure the caller did not give marked as an assumption. Then what the first move unlocks. End with one sentence naming who loses by this plan or what goodwill it spends.",
+          "The arithmetic first: price x quantity x frequency = yearly revenue, with every figure the caller did not give marked as an assumption. Then what the first move unlocks.",
+      },
+      who_loses: {
+        type: "string",
+        description:
+          "One or two sentences: who is worse off under this plan, or what goodwill it spends, and how far to push before it backfires.",
       },
       risk_level: {
         type: "string",
@@ -267,6 +284,7 @@ export const MORIARTY_TOOL: Anthropic.Tool = {
       "opportunity_summary",
       "recommendation",
       "rationale",
+      "who_loses",
       "risk_level",
       "upsell_tier",
       "upsell_rationale",

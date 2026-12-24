@@ -12,7 +12,7 @@
       "request_body": {
         "query": "string — the task or question, in plain language. The router picks Sherlock, Watson, or Moriarty automatically."
       },
-      "response": "Persona-shaped JSON. Sherlock/Moriarty: decisive recommendation plus rationale. Watson: allocation decision log, each with a payment object comparing payment-method costs and recommending one, plus payment_summary (the caller pays; no commission is charged)."
+      "response": "Persona-shaped JSON. Sherlock: decisive recommendation, rationale, conventional_answer. Moriarty: recommendation, rationale, who_loses, risk_level. Watson: bolder_option plus an allocation decision log, each with a payment object comparing payment-method costs and recommending one, plus payment_summary (the caller pays; no commission is charged)."
     },
     "topup": {
       "method": "POST",

@@ -15,8 +15,8 @@ export default function SherlockPage() {
     >
       <p>
         Every answer has the same shape: a summary of the problem, one
-        recommendation, the rationale and explicit caveats. Your agent can read
-        it without parsing prose.
+        recommendation, the rationale, the conventional answer he passed over,
+        and caveats. Your agent can read it without parsing prose.
       </p>
       <p>
         If your question leaves something out, Sherlock makes the most
